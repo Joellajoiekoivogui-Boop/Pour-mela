@@ -1,0 +1,16 @@
+@import "tailwindcss";
+
+/* Identité visuelle (cahier des charges §9.1) */
+@theme {
+  --color-nuit: #14213D;
+  --color-primaire: #2563EB;
+  --color-emeraude: #10B981;
+  --color-fond: #F5F7FA;
+  --color-alerte: #EF4444;
+  --color-orange: #F59E0B;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+html, body, #root { height: 100%; }
+body { @apply bg-fond text-slate-800 antialiased; }
+:focus-visible { outline: 2px solid var(--color-primaire); outline-offset: 2px; }
