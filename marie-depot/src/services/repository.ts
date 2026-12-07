@@ -8,7 +8,7 @@
  * les corrections passent par debt_events (payment_reversed, debt_cancelled).
  */
 import { z } from 'zod'
-import { db } from '../database/local/db'
+import { currentOwnerId, db, LOCAL_OWNER_ID } from '../database/local/db'
 import type {
   Contact,
   ContactType,
@@ -25,8 +25,7 @@ import type {
 import { CONTACT_TYPES, PAYMENT_METHODS } from '../types'
 import { computeLineTotal, formatGNF, summarizeDebt, validatePaymentAmount, type DebtSummary } from '../utils/finance'
 
-/** Propriétaire local tant que l'authentification Supabase (phase 3) n'est pas branchée. */
-export const LOCAL_OWNER_ID = 'local-owner'
+export { LOCAL_OWNER_ID }
 
 const now = () => new Date().toISOString()
 const uuid = () => crypto.randomUUID()
@@ -44,7 +43,7 @@ function queueOp(entity_type: string, entity_id: string, operation_type: SyncOpe
   return db.sync_queue.add({
     id: uuid(),
     operation_id: uuid(),
-    owner_id: LOCAL_OWNER_ID,
+    owner_id: currentOwnerId(),
     entity_type,
     entity_id,
     operation_type,
@@ -59,7 +58,7 @@ function queueOp(entity_type: string, entity_id: string, operation_type: SyncOpe
 function makeEvent(debt_id: string, event_type: DebtEventType, amountValue: number, description: string, related: string | null = null): DebtEvent {
   return {
     id: uuid(),
-    owner_id: LOCAL_OWNER_ID,
+    owner_id: currentOwnerId(),
     debt_id,
     event_type,
     amount: amountValue,
@@ -76,8 +75,8 @@ async function addEvent(ev: DebtEvent) {
 
 /* ------------------------------------------------------------------ Profil */
 
-const DEFAULT_PROFILE: Profile = {
-  id: LOCAL_OWNER_ID,
+const defaultProfile = (): Profile => ({
+  id: currentOwnerId(),
   full_name: '',
   email: '',
   phone: '',
@@ -88,10 +87,11 @@ const DEFAULT_PROFILE: Profile = {
   thank_you_text: 'Merci pour votre confiance.',
   created_at: '1970-01-01T00:00:00.000Z',
   updated_at: '1970-01-01T00:00:00.000Z',
-}
+})
+const NEVER_SAVED = '1970-01-01T00:00:00.000Z'
 
 export async function getProfile(): Promise<Profile> {
-  return (await db.profile.get(LOCAL_OWNER_ID)) ?? DEFAULT_PROFILE
+  return (await db.profile.get(currentOwnerId())) ?? defaultProfile()
 }
 
 export async function saveProfile(patch: Partial<Omit<Profile, 'id' | 'created_at' | 'updated_at'>>): Promise<Profile> {
@@ -102,7 +102,7 @@ export async function saveProfile(patch: Partial<Omit<Profile, 'id' | 'created_a
     const next: Profile = {
       ...current,
       ...patch,
-      created_at: current.created_at === DEFAULT_PROFILE.created_at ? t : current.created_at,
+      created_at: current.created_at === NEVER_SAVED ? t : current.created_at,
       updated_at: t,
     }
     await db.profile.put(next)
@@ -124,7 +124,7 @@ export type FolderInput = z.infer<typeof folderInput>
 export async function createFolder(input: FolderInput): Promise<Folder> {
   const data = parse(folderInput, input)
   const t = now()
-  const folder: Folder = { id: uuid(), owner_id: LOCAL_OWNER_ID, ...data, is_archived: false, created_at: t, updated_at: t }
+  const folder: Folder = { id: uuid(), owner_id: currentOwnerId(), ...data, is_archived: false, created_at: t, updated_at: t }
   await db.transaction('rw', db.folders, db.sync_queue, async () => {
     await db.folders.add(folder)
     await queueOp('folders', folder.id, 'insert', folder)
@@ -171,7 +171,7 @@ export async function createContact(input: ContactInput): Promise<Contact> {
   const t = now()
   const contact: Contact = {
     id: uuid(),
-    owner_id: LOCAL_OWNER_ID,
+    owner_id: currentOwnerId(),
     ...data,
     photo_url: '',
     is_archived: false,
@@ -255,7 +255,7 @@ export async function createDebt(input: DebtInput): Promise<Debt> {
 
     const debt: Debt = {
       id: debtId,
-      owner_id: LOCAL_OWNER_ID,
+      owner_id: currentOwnerId(),
       folder_id: data.folder_id,
       contact_id: data.contact_id,
       reference,
@@ -279,7 +279,7 @@ export async function createDebt(input: DebtInput): Promise<Debt> {
     if (data.down_payment > 0) {
       const p: Payment = {
         id: uuid(),
-        owner_id: LOCAL_OWNER_ID,
+        owner_id: currentOwnerId(),
         debt_id: debt.id,
         kind: 'acompte',
         amount: data.down_payment,
@@ -351,7 +351,7 @@ export async function addPayment(input: PaymentInput): Promise<Payment> {
     const t = now()
     const p: Payment = {
       id: uuid(),
-      owner_id: LOCAL_OWNER_ID,
+      owner_id: currentOwnerId(),
       debt_id: debt.id,
       kind: 'remboursement',
       amount: data.amount,

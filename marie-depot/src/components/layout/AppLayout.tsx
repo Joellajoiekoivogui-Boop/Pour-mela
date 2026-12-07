@@ -1,6 +1,7 @@
 import { Menu, X } from 'lucide-react'
 import { Suspense, useState } from 'react'
 import { NavLink, Outlet } from 'react-router'
+import { useAuth } from '../../hooks/useAuth'
 import { useProfile } from '../../hooks/useData'
 import { cn } from '../../utils/cn'
 import { GlobalSearch } from './GlobalSearch'
@@ -48,6 +49,15 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
   )
 }
 
+function ModeLabel() {
+  const { status, user } = useAuth()
+  return (
+    <p className="mt-auto truncate px-2 text-xs text-slate-400" title={user?.email}>
+      Version 0.2 · {status === 'signedIn' ? user?.email : 'mode local'}
+    </p>
+  )
+}
+
 export function AppLayout() {
   const [drawer, setDrawer] = useState(false)
   return (
@@ -55,7 +65,7 @@ export function AppLayout() {
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-nuit p-4 lg:flex">
         <Brand />
         <SideNav />
-        <p className="mt-auto px-2 text-xs text-slate-400">Version 0.1 · données locales</p>
+        <ModeLabel />
       </aside>
 
       {drawer && (

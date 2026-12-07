@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { db } from '../database/local/db'
+import { currentOwnerId, db, openOwnerDatabase } from '../database/local/db'
 import {
   addPayment,
   archiveFolder,
@@ -14,6 +14,7 @@ import {
 } from './repository'
 
 beforeEach(async () => {
+  openOwnerDatabase(null)
   await Promise.all(db.tables.map((t) => t.clear()))
 })
 
@@ -172,5 +173,21 @@ describe('dettes et remboursements', () => {
     await expect(
       addPayment({ debt_id: debt.id, amount: 10, payment_method: 'especes', reference: '', comment: '' }),
     ).rejects.toThrow(/annulée/)
+  })
+})
+
+describe('isolation des comptes sur un même appareil (RG15)', () => {
+  it('chaque compte a sa propre base locale', async () => {
+    await createFolder({ name: 'Local', description: '', color: '#2563EB', icon: 'folder' })
+    openOwnerDatabase('user-a')
+    await Promise.all(db.tables.map((t) => t.clear()))
+    expect(await db.folders.count()).toBe(0)
+    const f = await createFolder({ name: 'Compte A', description: '', color: '#2563EB', icon: 'folder' })
+    expect(f.owner_id).toBe('user-a')
+    expect(currentOwnerId()).toBe('user-a')
+    openOwnerDatabase('user-b')
+    expect(await db.folders.count()).toBe(0)
+    openOwnerDatabase(null)
+    expect((await db.folders.toArray()).map((x) => x.name)).toEqual(['Local'])
   })
 })

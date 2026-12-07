@@ -41,4 +41,27 @@ export class MarieDepotDB extends Dexie {
   }
 }
 
-export const db = new MarieDepotDB()
+/** Propriétaire des données en mode local (aucun compte Supabase configuré ou connecté). */
+export const LOCAL_OWNER_ID = 'local-owner'
+
+let ownerId = LOCAL_OWNER_ID
+
+/**
+ * Base de l'utilisateur courant. Chaque compte a sa propre base sur l'appareil :
+ * deux personnes qui se connectent sur le même téléphone ne voient jamais
+ * les données l'une de l'autre (RG15). Le mode local garde la base historique « marie-depot ».
+ * `db` est une liaison vivante : les modules qui l'importent voient toujours la base courante.
+ */
+export let db = new MarieDepotDB()
+
+export function currentOwnerId(): string {
+  return ownerId
+}
+
+export function openOwnerDatabase(owner: string | null): void {
+  const next = owner ?? LOCAL_OWNER_ID
+  if (next === ownerId) return
+  db.close()
+  ownerId = next
+  db = new MarieDepotDB(next === LOCAL_OWNER_ID ? 'marie-depot' : `marie-depot-${next}`)
+}

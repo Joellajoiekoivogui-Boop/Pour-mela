@@ -1,7 +1,7 @@
 # Marie Dépôt
 
 Application de gestion des dettes, crédits et remboursements (montants en GNF).
-Ce dossier contient les **phases 1 et 2** du cahier des charges : projet React + TypeScript + Vite + Tailwind CSS, interface complète et navigable, logique financière centralisée et testée, stockage local IndexedDB.
+État : **phases 1, 2 et 3** du cahier des charges — interface complète, calculs testés, stockage local IndexedDB, schéma Supabase (PostgreSQL + RLS) et authentification.
 
 ## Démarrer
 
@@ -9,7 +9,7 @@ Ce dossier contient les **phases 1 et 2** du cahier des charges : projet React +
 cd marie-depot
 npm install
 npm run dev      # serveur de développement
-npm test         # tests unitaires (Vitest)
+npm test         # tests : calculs, services locaux, schéma SQL + RLS (PGlite)
 npm run build    # vérification TypeScript + build de production dans dist/
 ```
 
@@ -25,10 +25,50 @@ npm run build    # vérification TypeScript + build de production dans dist/
 | Recherche globale (nom, numéro, référence, montant, date) et filtres | ✅ |
 | Statistiques, Paramètres (profil, entreprise, logo, export JSON) | ✅ |
 | Fonctionnement hors ligne (Web) | ✅ données dans IndexedDB |
-| Authentification | ⏳ écrans prêts, Supabase Auth en phase 3 |
+| Authentification : inscription, connexion, mot de passe oublié, changement de mot de passe, déconnexion | ✅ si Supabase est configuré |
+| Schéma PostgreSQL, contraintes, RLS (`supabase/migrations`) | ✅ testé localement, **pas encore appliqué** sur un projet |
+| Appareils du compte, profil synchronisé | ✅ |
 | Synchronisation | ⏳ file `sync_queue` alimentée, envoi au serveur en phase 5 |
 | PDF et partage | ⏳ phase 6 (page Rapports = aperçu) |
 | Android / iOS (Capacitor, SQLite) | ⏳ phase 7 |
+
+## Supabase (phase 3)
+
+### Mode local ou connecté
+
+- **Sans configuration** : l'application fonctionne entièrement sur l'appareil (« mode local »), comme en phase 2.
+- **Avec configuration** : la connexion est obligatoire. Chaque compte a sa propre base sur l'appareil (`marie-depot-<id>`) : deux personnes qui se connectent sur le même téléphone ne voient jamais les données l'une de l'autre.
+
+> Les données saisies en mode local ne sont pas transférées automatiquement vers un compte. L'import sera proposé avec la synchronisation (phase 5).
+
+### Mise en place
+
+1. Créez (ou réactivez) un projet sur supabase.com.
+2. Appliquez la migration `supabase/migrations/20261207000000_schema_initial.sql` : SQL Editor du tableau de bord, ou `supabase db push` avec la CLI Supabase.
+3. Copiez `.env.example` en `.env.local` et renseignez l'URL du projet et la **clé publique** (*publishable key*, ou ancienne *anon key*).
+   Ne mettez **jamais** la clé secrète / *service_role* dans le frontend.
+4. Dans Authentication > URL Configuration, ajoutez l'adresse de l'application (ex. `http://localhost:5173`) aux URL de redirection, pour le lien « mot de passe oublié ».
+5. `npm run dev`.
+
+### Ce que garantit le schéma (vérifié par `supabase/tests/schema.test.ts`)
+
+- **RLS sur toutes les tables** : un utilisateur ne lit et n'écrit que ses lignes ; un visiteur non connecté n'a aucun accès.
+- **Cohérence des propriétaires** : clés étrangères composites (`id`, `owner_id`), on ne peut pas rattacher un contact ou une dette au dossier d'un autre compte.
+- **Aucune suppression** par l'utilisateur (droit DELETE retiré) ; l'archivage remplace la suppression.
+- **Paiements, articles et événements immuables** : ni UPDATE ni DELETE, même par un administrateur, sauf lors de la suppression complète du compte.
+- **Montants** : entiers `bigint`, `line_total = quantity × unit_price`, total de la dette = somme des articles (vérifié en fin de transaction).
+- **RG07 côté serveur** : un paiement ne dépasse jamais le solde (avec verrou de ligne contre deux paiements simultanés) ; aucun paiement sur une dette annulée.
+- **Dette** : montant, référence et liens figés ; annulation avec motif obligatoire et définitive ; référence unique par compte.
+- **Annulation d'un paiement** : événement `payment_reversed` lié au paiement, une seule fois par paiement.
+- **Vue `debt_balances`** (security_invoker) : total payé, solde et statut calculés par le serveur avec les mêmes règles que `src/utils/finance.ts`.
+- **Idempotence** : les identifiants sont des UUID générés par l'appareil ; renvoyer une opération (`on conflict (id) do nothing`) ne crée pas de doublon.
+- **Liens de partage** : seule l'empreinte SHA-256 du jeton est stockée.
+
+Les tests tournent sur PostgreSQL embarqué (PGlite) avec une imitation du schéma `auth` de Supabase (`supabase/tests/auth-stub.sql`). Ils ne remplacent pas un essai sur un vrai projet : à faire après l'étape 2 ci-dessus.
+
+### Écarts avec le §7 du cahier des charges
+
+Colonnes ajoutées : `payments.kind`, `debts.cancelled_at` / `cancel_reason`, `contacts.is_archived`, `debt_items.owner_id` (nécessaire à la RLS) et, dans `profiles`, `business_address`, `receipt_footer`, `thank_you_text` (personnalisation des documents, §11.4).
 
 ## Architecture
 
@@ -42,7 +82,10 @@ src/
   hooks/            requêtes réactives (l'interface suit la base en temps réel)
   components/       ui/, layout/, dashboard/, folders/, contacts/, debts/, payments/
   pages/            une page par écran du §9.3
-  routes/           routes (pages chargées à la demande)
+  routes/           routes (pages chargées à la demande, protégées par RequireAuth)
+supabase/
+  migrations/       schéma PostgreSQL, contraintes, déclencheurs, RLS
+  tests/            tests du schéma (PGlite)
 ```
 
 Les composants n'accèdent jamais directement à la base : ils passent par `src/services`. C'est ce qui permettra de brancher SQLite (mobile) et Supabase sans toucher à l'interface.
@@ -58,4 +101,4 @@ Ces points ne sont pas tranchés par le cahier des charges ; je les ai choisis e
 5. **Statut « En retard »** : à partir du lendemain de l'échéance, si un solde reste dû. Priorité : annulée > payée > en retard > partielle > non payée.
 6. **Référence** : format `MD-AAAAMMJJ-XXXX` (4 caractères aléatoires), unicité vérifiée en local. L'unicité entre appareils devra être garantie côté serveur (contrainte unique) en phase 3/5.
 7. **Contacts archivés** au lieu de supprimés (colonne `is_archived` ajoutée).
-8. Propriétaire local fixe (`local-owner`) en attendant l'authentification.
+8. En mode local, propriétaire fixe `local-owner` ; une fois connecté, l'identifiant Supabase de l'utilisateur.

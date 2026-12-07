@@ -1,11 +1,14 @@
 import { Download, ImageUp } from 'lucide-react'
 import { useState, type ChangeEvent, type FormEvent } from 'react'
+import { AccountCard } from '../components/auth/AccountCard'
 import { SyncIndicator } from '../components/layout/SyncIndicator'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { Field, FormError, Input, Textarea } from '../components/ui/Field'
 import { PageHeader } from '../components/ui/PageHeader'
+import { useAuth } from '../hooks/useAuth'
 import { useProfile } from '../hooks/useData'
+import { pushProfile } from '../services/account'
 import { exportAll, saveProfile } from '../services/repository'
 import type { Profile } from '../types'
 
@@ -18,10 +21,11 @@ export default function Settings() {
       <PageHeader title="Paramètres" subtitle="Profil, entreprise, données" />
       {profile ? <ProfileForm key={profile.updated_at} profile={profile} /> : <p className="text-slate-500">Chargement…</p>}
       <div className="mt-6 grid gap-4 md:grid-cols-2">
+        <AccountCard />
         <Card>
           <h2 className="font-semibold text-nuit">Synchronisation</h2>
           <div className="mt-2"><SyncIndicator /></div>
-          <p className="mt-2 text-sm text-slate-500">Vos données sont enregistrées sur cet appareil (IndexedDB). La synchronisation avec le serveur et la liste des appareils arriveront avec Supabase (phases 3 et 5).</p>
+          <p className="mt-2 text-sm text-slate-500">Vos données sont enregistrées sur cet appareil (IndexedDB). La synchronisation automatique des dossiers, dettes et paiements avec le serveur arrive en phase 5.</p>
         </Card>
         <Card>
           <h2 className="font-semibold text-nuit">Exporter mes données</h2>
@@ -44,6 +48,7 @@ async function download() {
 }
 
 function ProfileForm({ profile }: { profile: Profile }) {
+  const { user } = useAuth()
   const [form, setForm] = useState(profile)
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
@@ -65,6 +70,10 @@ function ProfileForm({ profile }: { profile: Profile }) {
     try {
       const { id: _id, created_at: _c, updated_at: _u, ...patch } = form
       await saveProfile(patch)
+      if (user) {
+        // En ligne : le profil est aussi envoyé au serveur ; hors ligne, il reste en file d'attente.
+        await pushProfile(user.id, patch).catch(() => undefined)
+      }
       setSaved(true)
     } catch (err) {
       setError((err as Error).message)

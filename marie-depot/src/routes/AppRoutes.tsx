@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router'
 import { NotFound } from '../components/ui/NotFound'
+import { RequireAuth } from '../components/auth/RequireAuth'
 import { AppLayout } from '../components/layout/AppLayout'
 const Login = lazy(() => import('../pages/Auth').then((m) => ({ default: m.Login })))
 const Register = lazy(() => import('../pages/Auth').then((m) => ({ default: m.Register })))
@@ -26,7 +27,7 @@ export function AppRoutes() {
     <Routes>
       <Route path="/connexion" element={<Login />} />
       <Route path="/inscription" element={<Register />} />
-      <Route element={<AppLayout />}>
+      <Route element={<RequireAuth><AppLayout /></RequireAuth>}>
         <Route index element={<Dashboard />} />
         <Route path="dossiers" element={<Folders />} />
         <Route path="dossiers/:id" element={<FolderDetails />} />
