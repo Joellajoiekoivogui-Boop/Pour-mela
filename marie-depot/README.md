@@ -70,6 +70,12 @@ Les tests tournent sur PostgreSQL embarqué (PGlite) avec une imitation du sché
 
 Colonnes ajoutées : `payments.kind`, `debts.cancelled_at` / `cancel_reason`, `contacts.is_archived`, `debt_items.owner_id` (nécessaire à la RLS) et, dans `profiles`, `business_address`, `receipt_footer`, `thank_you_text` (personnalisation des documents, §11.4).
 
+## Déploiement (Vercel)
+
+1. Sur Vercel : *Add New → Project*, importer le dépôt, **Root Directory = `marie-depot`** (le reste est lu dans `vercel.json`).
+2. Variables d'environnement (facultatives) : `VITE_SUPABASE_URL` et `VITE_SUPABASE_PUBLISHABLE_KEY`. Sans elles, l'application fonctionne en mode local (données dans le navigateur, sans compte). Ne jamais y mettre la clé `service_role` / secrète.
+3. Démo avec données d'exemple : ajouter `VITE_DEMO=1` (bandeau « Démonstration », jeu de données créé au premier lancement s'il n'existe aucun dossier).
+
 ## Architecture
 
 ```

@@ -94,6 +94,11 @@ export function AppLayout() {
             <span className="sm:hidden"><SyncIndicator compact /></span>
           </div>
         </header>
+        {import.meta.env.VITE_DEMO === '1' && (
+          <p className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-center text-xs text-amber-800">
+            Démonstration : données d’exemple, enregistrées uniquement dans votre navigateur. Vous pouvez tout modifier.
+          </p>
+        )}
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-24 lg:pb-10">
           <Suspense fallback={<p className="text-slate-500">Chargement…</p>}>
             <Outlet />

@@ -16,7 +16,7 @@ export function StatCard({ label, value, icon: Icon, tone = 'primaire' }: { labe
       </div>
       <div className="min-w-0">
         <p className="text-xs leading-tight font-medium text-slate-500">{label}</p>
-        <p className="truncate text-base font-bold text-nuit tabular-nums sm:text-lg">{value}</p>
+        <p className="text-base leading-snug font-bold break-words text-nuit tabular-nums sm:text-lg">{value}</p>
       </div>
     </div>
   )
