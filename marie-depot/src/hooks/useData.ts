@@ -3,7 +3,7 @@
  */
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../database/local/db'
-import { getDebtDetails, getProfile, listDebtRows, pendingSyncCount } from '../services/repository'
+import { getDebtDetails, getProfile, listDebtRows, pendingSyncCount, syncErrorCount } from '../services/repository'
 
 export const useFolders = () => useLiveQuery(() => db.folders.orderBy('name').toArray(), [])
 export const useFolder = (id?: string) => useLiveQuery(() => (id ? db.folders.get(id).then((f) => f ?? null) : null), [id])
@@ -18,3 +18,5 @@ export const useRecentEvents = (limit = 8) =>
   useLiveQuery(() => db.debt_events.orderBy('created_at').reverse().limit(limit).toArray(), [limit])
 export const useProfile = () => useLiveQuery(() => getProfile(), [])
 export const usePendingSync = () => useLiveQuery(() => pendingSyncCount(), [])
+export const useSyncErrorCount = () => useLiveQuery(() => syncErrorCount(), [])
+export const useSyncErrors = () => useLiveQuery(() => db.sync_queue.where('status').equals('error').sortBy('seq'), [])

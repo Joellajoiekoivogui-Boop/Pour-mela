@@ -8,7 +8,8 @@
  * les corrections passent par debt_events (payment_reversed, debt_cancelled).
  */
 import { z } from 'zod'
-import { currentOwnerId, db, LOCAL_OWNER_ID } from '../database/local/db'
+import { currentOwnerId, db, LOCAL_OWNER_ID, nextSeq } from '../database/local/db'
+import { notifyLocalChange } from './syncSignal'
 import type {
   Contact,
   ContactType,
@@ -40,9 +41,11 @@ function parse<T>(schema: z.ZodType<T>, data: unknown): T {
 }
 
 function queueOp(entity_type: string, entity_id: string, operation_type: SyncOperation['operation_type'], payload: unknown) {
+  notifyLocalChange()
   return db.sync_queue.add({
     id: uuid(),
     operation_id: uuid(),
+    seq: nextSeq(),
     owner_id: currentOwnerId(),
     entity_type,
     entity_id,
@@ -440,6 +443,10 @@ export async function listDebtRows(): Promise<DebtRow[]> {
 
 export async function pendingSyncCount(): Promise<number> {
   return db.sync_queue.where('status').equals('pending').count()
+}
+
+export async function syncErrorCount(): Promise<number> {
+  return db.sync_queue.where('status').equals('error').count()
 }
 
 /** Export complet des données locales (Paramètres > Exporter). */

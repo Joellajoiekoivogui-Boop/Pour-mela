@@ -24,9 +24,10 @@ export class MarieDepotDB extends Dexie {
   payments!: EntityTable<Payment, 'id'>
   debt_events!: EntityTable<DebtEvent, 'id'>
   sync_queue!: EntityTable<SyncOperation, 'id'>
+  meta!: EntityTable<{ key: string; value: string }, 'key'>
 
-  constructor(name = 'marie-depot') {
-    super(name)
+  constructor(name = 'marie-depot', options?: ConstructorParameters<typeof Dexie>[1]) {
+    super(name, options)
     // Les booléens ne sont pas indexables dans IndexedDB : is_archived est filtré en mémoire.
     this.version(1).stores({
       profile: 'id',
@@ -38,6 +39,18 @@ export class MarieDepotDB extends Dexie {
       debt_events: 'id, debt_id, event_type, created_at',
       sync_queue: 'id, &operation_id, status, entity_id, created_at',
     })
+    // Phase 5 : ordre strict des opérations (seq) et curseurs de synchronisation (meta).
+    this.version(2)
+      .stores({
+        sync_queue: 'id, &operation_id, status, entity_id, created_at, seq',
+        meta: 'key',
+      })
+      .upgrade(async (tx) => {
+        let seq = 0
+        await tx.table('sync_queue').orderBy('created_at').modify((op: SyncOperation) => {
+          op.seq = ++seq
+        })
+      })
   }
 }
 
@@ -56,6 +69,19 @@ export let db = new MarieDepotDB()
 
 export function currentOwnerId(): string {
   return ownerId
+}
+
+/** Réservé aux tests : simuler plusieurs appareils d'un même compte. */
+export function setDatabaseInstance(instance: MarieDepotDB, owner: string): void {
+  db = instance
+  ownerId = owner
+}
+
+let lastSeq = 0
+/** Numéro d'ordre strictement croissant pour la file de synchronisation. */
+export function nextSeq(): number {
+  lastSeq = Math.max(Date.now() * 1000, lastSeq + 1)
+  return lastSeq
 }
 
 export function openOwnerDatabase(owner: string | null): void {

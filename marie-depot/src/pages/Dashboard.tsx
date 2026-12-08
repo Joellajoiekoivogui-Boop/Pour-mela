@@ -67,7 +67,7 @@ export default function Dashboard() {
           ))}
         </Alert>
         <Alert icon={CloudUpload} tone="blue" title={pending ? `${pending} opération(s) en attente de synchronisation` : 'Aucune opération en attente'}>
-          <p className="text-xs text-slate-500">Les données sont enregistrées sur cet appareil. La synchronisation en ligne sera activée avec Supabase.</p>
+          <p className="text-xs text-slate-500">Les données sont enregistrées sur cet appareil d’abord, puis envoyées au serveur dès que la connexion le permet.</p>
         </Alert>
       </section>
 

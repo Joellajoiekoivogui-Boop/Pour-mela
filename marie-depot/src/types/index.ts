@@ -120,12 +120,18 @@ export interface DebtEvent {
 
 export type DebtStatus = 'non_payee' | 'partielle' | 'payee' | 'en_retard' | 'annulee'
 
-export type SyncStatus = 'pending' | 'synced' | 'error'
+/**
+ * pending : à envoyer ; synced : accepté par le serveur ; error : refusé (conflit à résoudre) ;
+ * rejected : refus accepté par l'utilisateur (conservé localement, jamais renvoyé).
+ */
+export type SyncStatus = 'pending' | 'synced' | 'error' | 'rejected'
 
 export interface SyncOperation {
   id: string
   /** Identifiant d'idempotence envoyé au serveur. */
   operation_id: string
+  /** Ordre strict de création (plusieurs opérations peuvent avoir la même milliseconde). */
+  seq: number
   owner_id: string
   entity_type: string
   entity_id: string
@@ -135,4 +141,6 @@ export interface SyncOperation {
   retry_count: number
   created_at: ISODateTime
   synced_at: ISODateTime | null
+  /** Motif du dernier refus du serveur. */
+  last_error?: string
 }

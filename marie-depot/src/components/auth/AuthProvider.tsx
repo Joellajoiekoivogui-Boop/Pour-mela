@@ -1,7 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { openOwnerDatabase } from '../../database/local/db'
 import { AuthContext, type AuthState } from '../../hooks/authContext'
-import { pullProfile, registerDevice } from '../../services/account'
+import { registerDevice } from '../../services/account'
+import { startAutoSync } from '../../services/syncScheduler'
+import { supabaseTransport } from '../../services/syncTransport'
 import { supabase } from '../../services/supabase'
 
 /**
@@ -27,7 +29,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!userId) return
     // Hors des callbacks d'authentification, comme le recommande Supabase.
     registerDevice(userId).catch((e) => console.warn('Enregistrement de l’appareil impossible', e))
-    pullProfile().catch((e) => console.warn('Récupération du profil impossible', e))
+    // La synchronisation (dossiers, contacts, dettes, paiements, profil) démarre avec la session.
+    return supabase ? startAutoSync(supabaseTransport(supabase)) : undefined
   }, [userId])
 
   return (
