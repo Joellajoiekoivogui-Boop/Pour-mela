@@ -24,7 +24,7 @@ const estJoel =
 if (process.argv.includes('--ignorer')) {
   const chemins = estJoel
     ? ['joel', 'vercel.json', 'preparer-vercel.js']
-    : ['index.html', 'config.js', 'apercu.jpg', 'icone.png', 'css', 'js', 'fonts', 'medias'];
+    : ['index.html', 'personnaliser.html', 'config.js', 'apercu.jpg', 'icone.png', 'css', 'js', 'fonts', 'medias'];
   try {
     execSync('git diff --quiet HEAD^ HEAD -- ' + chemins.join(' '), { cwd: ici, stdio: 'inherit' });
     console.log('Rien de changé pour ce site : construction ignorée.');
@@ -42,7 +42,7 @@ if (estJoel) {
   console.log('Site de Joël prêt dans public/');
   process.exit(0);
 }
-const aCopier = ['index.html', 'config.js', 'apercu.jpg', 'icone.png', 'css', 'js', 'fonts', 'medias'];
+const aCopier = ['index.html', 'personnaliser.html', 'config.js', 'apercu.jpg', 'icone.png', 'css', 'js', 'fonts', 'medias'];
 
 fs.rmSync(sortie, { recursive: true, force: true });
 fs.mkdirSync(sortie);
