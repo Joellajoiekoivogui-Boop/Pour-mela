@@ -19,11 +19,11 @@ window.DECLARATION = {
 
   /* 1. SON PRÉNOM — il s'écrit progressivement à l'écran.
         Exemple : "Aïcha", "Mariam", "Ibrahima"…                              */
-  prenom: "Mariame Nourou Barry",
+  prenom: "Béatrice",
 
   /* 2. L'ÉCRAN D'ACCUEIL                                                       */
   accueil: {
-    titre: "Mariame Nourou Barry, j’ai quelque chose à te dire…",
+    titre: "Béatrice, j’ai quelque chose à te dire…",
     invitation: "Clique sur le cœur ❤️",
   },
 
@@ -38,7 +38,7 @@ window.DECLARATION = {
         Le dernier est mis en valeur (grand, écrit à la main).                 */
   messages: [
     "Il y a des personnes qui passent dans une vie… et d’autres qui l’illuminent.",
-    "Toi, Mariame Nourou Barry, tu fais partie de la deuxième catégorie.",
+    "Toi, Béatrice, tu fais partie de la deuxième catégorie.",
     "Depuis que tu es là, mes journées ont une autre couleur.",
     "Alors aujourd’hui, j’ai décidé de ne plus garder ça pour moi…",
     "Je t’aime ❤️",
@@ -74,8 +74,8 @@ window.DECLARATION = {
         lecture.js (voir le README) ; sans eux, la lettre s'affiche dans
         l'enveloppe classique, sans voix.                                     */
   lettre: {
-    surEnveloppe: "Pour Mariame Nourou Barry", // écrit sur l'enveloppe et sur le livre
-    titre: "Ma chère Mariame Nourou Barry,",      // vide = « Prénom, » automatiquement
+    surEnveloppe: "Pour Béatrice", // écrit sur l'enveloppe et sur le livre
+    titre: "Ma chère Béatrice,",      // vide = « Prénom, » automatiquement
     paragraphes: [
       {
         titre: "Le premier mot",
@@ -87,7 +87,7 @@ window.DECLARATION = {
       },
       {
         titre: "Ton nom",
-        texte: "Mariame Nourou Barry. Il me suffit de l’entendre pour que mon cœur batte un peu plus vite. Ton nom a quelque chose de fort et de tendre à la fois, comme toi. Je pourrais l’écrire mille fois sans me lasser, et sourire à chaque fois.",
+        texte: "Béatrice. Il me suffit de l’entendre pour que mon cœur batte un peu plus vite. Ton nom a quelque chose de fort et de tendre à la fois, comme toi. Je pourrais l’écrire mille fois sans me lasser, et sourire à chaque fois.",
       },
       {
         titre: "Ce que j’aime chez toi",
@@ -135,7 +135,7 @@ window.DECLARATION = {
       },
       {
         titre: "Je t’aime",
-        texte: "Mariame Nourou Barry, tu es ma plus belle rencontre, ma plus douce pensée et ma plus grande joie. Aucun mot ne suffira jamais à dire tout ce que je ressens, alors je garde les plus simples pour la fin. Je t’aime, tout simplement. ❤️",
+        texte: "Béatrice, tu es ma plus belle rencontre, ma plus douce pensée et ma plus grande joie. Aucun mot ne suffira jamais à dire tout ce que je ressens, alors je garde les plus simples pour la fin. Je t’aime, tout simplement. ❤️",
       },
     ],
     formule: "Avec tout mon amour,",

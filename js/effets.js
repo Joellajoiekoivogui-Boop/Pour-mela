@@ -666,7 +666,14 @@
     }
     var yNom = -largeur * 0.115;
     var corpsNom = Math.min(largeur * 0.2, largeur * 0.2 * largeur * 0.8 / mesurer(mots.nom, true, largeur * 0.2));
-    var corps = borne(largeur / 25, 11, 21), pas = corps * 1.18, bande = corpsNom * 0.98;
+    var corps = borne(largeur / 25, 11, 21), pas = corps * 1.18;
+    // L'encre du nom (hampes et jambages compris), bien centrée dans sa bande.
+    mesureCtx.font = policeMot(true, 100);
+    mesureCtx.textBaseline = 'middle';
+    var encre = mesureCtx.measureText(mots.nom);
+    var haut = encre.actualBoundingBoxAscent * corpsNom / 100, bas = encre.actualBoundingBoxDescent * corpsNom / 100;
+    if (!(haut + bas > 0)) haut = bas = corpsNom * 0.49;     // vieux navigateurs
+    var bande = haut + bas + corps * 0.3;
     var choix = mots.liste.filter(function (m) { return m !== mots.nom; });
     choix = choix.length ? choix : mots.liste;
     var teintes = [theme.claire, theme.texte, theme.claire, theme.eclat];
@@ -702,7 +709,7 @@
     });
     mots.coeur = {
       places: places, largeur: largeur, debut: global.performance.now(), fin: 0,
-      nom: { img: spriteMot(mots.nom, true, corpsNom, '#ffffff', 0.45), taille: corpsNom, y: yNom }
+      nom: { img: spriteMot(mots.nom, true, corpsNom, '#ffffff', 0.45), taille: corpsNom, y: yNom + (haut - bas) / 2 }
     };
     eveiller();
     return true;
