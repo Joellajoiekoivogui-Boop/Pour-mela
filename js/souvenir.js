@@ -18,6 +18,7 @@
   var BORD = 44;                  // fond coloré autour de la feuille
   var CORPS = 40;                 // taille du texte (px)
   var INTERLIGNE = 1.62;
+  var H_TITRE = 112;              // place du titre d'une partie
   var SERIF = "'Cormorant Garamond', Georgia, serif";
   var SCRIPT = "'Great Vibes', 'Snell Roundhand', cursive";
 
@@ -115,13 +116,18 @@
       // 1. Mise en page, pour connaître la hauteur.
       var policeCorps = '500 ' + CORPS + 'px ' + SERIF;
       var policeFormule = 'italic 500 ' + CORPS + 'px ' + SERIF;
-      var paras = l.paragraphes.map(function (p) { return lignes(ctx, p, largeurTexte, policeCorps); });
+      var paras = l.paragraphes.map(function (p) {
+        var partie = Amour.outils.lirePartie(p);
+        var bloc = lignes(ctx, partie.texte, largeurTexte, policeCorps);
+        bloc.titre = partie.titre;
+        return bloc;
+      });
       var formule = l.formule ? lignes(ctx, l.formule, largeurTexte, policeFormule) : null;
 
       var y = BORD + 120;                                   // sous le sceau
       var yTitre = titre ? (y += 96) : y;
       if (titre) y += 54;
-      var hauteurParas = paras.reduce(function (s, p) { return s + p.lignes.length * hLigne + CORPS * 0.75; }, 0);
+      var hauteurParas = paras.reduce(function (s, p) { return s + (p.titre ? H_TITRE : 0) + p.lignes.length * hLigne + CORPS * 0.75; }, 0);
       y += hauteurParas;
       var yFormule = formule ? (y += 50) : y;
       if (formule) y += (formule.lignes.length - 1) * hLigne;
@@ -170,12 +176,22 @@
       // 4. Le texte.
       if (titre) {
         ctx.font = '400 104px ' + SCRIPT;
+        // Un nom long : le titre rapetisse pour tenir sur la feuille.
+        var largeurTitre = ctx.measureText(titre).width;
+        if (largeurTitre > largeurTexte) ctx.font = '400 ' + Math.floor(104 * largeurTexte / largeurTitre) + 'px ' + SCRIPT;
         ctx.fillStyle = profonde;
         ctx.fillText(titre, x, yTitre);
       }
       var yy = (titre ? yTitre + 54 : yTitre) + CORPS;
       ctx.font = policeCorps;
       paras.forEach(function (p) {
+        if (p.titre) {
+          ctx.font = '400 66px ' + SCRIPT;
+          ctx.fillStyle = profonde;
+          ctx.fillText(p.titre, x, yy + 40, largeurTexte);
+          ctx.font = policeCorps;
+          yy += H_TITRE;
+        }
         p.lignes.forEach(function (ligne) {
           dessinerLigne(ctx, ligne, x, yy, p.espace, encre, principale, false, largeurTexte);
           yy += hLigne;

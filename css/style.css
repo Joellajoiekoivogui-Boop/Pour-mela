@@ -211,7 +211,7 @@ button {
 
 @keyframes respiration {
   0%, 100% { opacity: 1; }
-  50% { opacity: .42; }
+  50% { opacity: .66; }
 }
 
 /* ---------- 1. Accueil ---------------------------------------------------- */
@@ -231,6 +231,7 @@ button {
   font-weight: 500;
   font-size: 1.85rem;
   font-size: clamp(1.65rem, 6.6vw, 3.2rem);
+  text-wrap: balance;
   line-height: 1.22;
   text-shadow: 0 0 26px rgba(var(--principale-rgb), .55), 0 2px 12px rgba(0, 0, 0, .35);
 }
@@ -336,11 +337,12 @@ button {
 .accueil-invite {
   margin: 5vh 0 0;
   font-family: var(--sans);
-  font-size: .78rem;
-  font-weight: 500;
-  letter-spacing: .3em;
+  font-size: .84rem;
+  font-weight: 600;
+  letter-spacing: .24em;
   text-transform: uppercase;
-  color: rgba(var(--texte-rgb), .9);
+  color: var(--texte);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, .5);
   opacity: 0;
 }
 
@@ -588,8 +590,9 @@ button {
   padding: 0 6px;
   font-style: italic;
   font-weight: 500;
-  font-size: 1.6rem;
-  font-size: clamp(1.5rem, 6vw, 2.7rem);
+  font-size: 1.75rem;
+  font-size: clamp(1.5rem, 7.2vw, 3rem);
+  text-wrap: balance;
   line-height: 1.38;
   text-shadow: 0 0 24px rgba(var(--principale-rgb), .55), 0 2px 10px rgba(0, 0, 0, .35);
 }
@@ -1439,10 +1442,12 @@ button {
 .env-indice {
   margin: 5vh 0 0;
   font-family: var(--sans);
-  font-size: .72rem;
-  letter-spacing: .26em;
+  font-size: .82rem;
+  font-weight: 600;
+  letter-spacing: .2em;
   text-transform: uppercase;
-  color: rgba(var(--texte-rgb), .85);
+  color: var(--texte);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, .5);
   opacity: 0;
   transition: visibility 0s .3s;
 }
@@ -1522,7 +1527,7 @@ button {
   font-family: var(--script);
   font-weight: 400;
   font-size: 2.8rem;
-  font-size: clamp(2.5rem, 11vw, 3.6rem);
+  font-size: clamp(2rem, 11vw, 3.6rem);
   line-height: 1.15;
   color: var(--profonde);
 }
@@ -1535,6 +1540,53 @@ button {
   line-height: 1.7;
   white-space: pre-line;
 }
+
+/* Une partie de la lettre : un cœur entre deux filets, un titre, un texte */
+.papier-partie { margin: 0 0 1.9em; }
+.papier-partie p { margin-bottom: 0; }
+
+.papier-filet {
+  position: relative;
+  height: 14px;
+  margin: 0 0 1.35em;
+  background:
+    linear-gradient(90deg, rgba(var(--principale-rgb), 0), rgba(var(--principale-rgb), .5)) left center / calc(50% - 20px) 1px no-repeat,
+    linear-gradient(90deg, rgba(var(--principale-rgb), .5), rgba(var(--principale-rgb), 0)) right center / calc(50% - 20px) 1px no-repeat;
+}
+.papier-filet svg {
+  position: absolute;
+  top: 0; left: 50%;
+  width: 14px; height: 13px;
+  margin-left: -7px;
+  fill: var(--principale);
+}
+
+.papier-partie-titre {
+  margin: 0 0 .3em;
+  font-family: var(--script);
+  font-weight: 400;
+  font-size: 2.1rem;
+  font-size: clamp(1.95rem, 8.4vw, 2.6rem);
+  line-height: 1.2;
+  text-wrap: balance;
+  color: var(--profonde);
+}
+
+/* Le fil de lecture, tout en haut */
+.lettre-fil {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 7;
+  height: 3px;
+  pointer-events: none;
+  background: linear-gradient(90deg, var(--claire), var(--principale));
+  box-shadow: 0 0 10px rgba(var(--principale-rgb), .8);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  opacity: 0;
+  transition: opacity .8s ease;
+}
+.lecture .lettre-fil { opacity: 1; }
 
 .papier-corps .coeur-inline,
 .papier-formule .coeur-inline { width: .9em; height: .82em; vertical-align: -.1em; }

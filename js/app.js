@@ -331,6 +331,10 @@
     if (config.prenom) {
       await ecrirePrenom(j);
       if (!encore(j)) return;
+      if (config.options.coeurDeMots) {
+        await coeurDeMots(j);
+        if (!encore(j)) return;
+      }
     }
     await messages(j);
   }
@@ -428,6 +432,23 @@
         }, 3000);
       }
     });
+  }
+
+  // Les mots doux accourent, forment un grand cœur autour de son prénom,
+  // il bat quelques instants, puis éclate.
+  async function coeurDeMots(j) {
+    montrer('');
+    if (!E.formerCoeur()) return;
+    await attendre(3000);
+    if (!encore(j)) return;
+    M.effet('prenom');
+    vibrer([20, 90, 30]);
+    await attendre(4300);
+    if (!encore(j)) return;
+    E.eclaterCoeur();
+    M.effet('eclat');
+    vibrer(24);
+    await attendre(900);
   }
 
   async function messages(j) {
@@ -869,7 +890,7 @@
     vibrer(15);
     var c = centre(el.livre);
     E.etincelles(c.x, c.y, 24);
-    annoncer(config.lettre.paragraphes.join(' '));
+    annoncer(O.lettreEnTexte(config.lettre.paragraphes));
     // ouvrir() lance la voix : à faire pendant le toucher (iPhone).
     B.ouvrir().then(function () {
       if (!encore(j)) return;
@@ -906,11 +927,30 @@
     el.lettreTitre.textContent = l.titre || (config.prenom ? config.prenom + ',' : '');
     el.lettreTitre.hidden = !el.lettreTitre.textContent;
     vider(el.lettreCorps);
-    l.paragraphes.forEach(function (texte) {
+    l.paragraphes.forEach(function (paragraphe, i) {
+      var partie = O.lirePartie(paragraphe);
       var p = document.createElement('p');
-      p.className = 'revele';
-      remplirTexte(p, texte);
-      el.lettreCorps.appendChild(p);
+      remplirTexte(p, partie.texte);
+      if (!partie.titre) {
+        p.className = 'revele';
+        el.lettreCorps.appendChild(p);
+        return;
+      }
+      var section = document.createElement('section');
+      section.className = 'papier-partie revele';
+      if (i) {
+        var filet = document.createElement('div');
+        filet.className = 'papier-filet';
+        filet.setAttribute('aria-hidden', 'true');
+        filet.innerHTML = '<svg viewBox="0 0 100 92" focusable="false"><use xlink:href="#chemin-coeur" href="#chemin-coeur"></use></svg>';
+        section.appendChild(filet);
+      }
+      var titre = document.createElement('h3');
+      titre.className = 'papier-partie-titre';
+      remplirTexte(titre, partie.titre);
+      section.appendChild(titre);
+      if (partie.texte) section.appendChild(p);
+      el.lettreCorps.appendChild(section);
     });
     remplirTexte(el.lettreFormule, l.formule);
     el.lettreFormule.hidden = !l.formule;
@@ -993,7 +1033,7 @@
     void el.lettre.offsetWidth;
     el.lettre.classList.add('ouverte');
     try { el.lettre.focus({ preventScroll: true }); } catch (e) { el.lettre.focus(); }
-    annoncer(config.lettre.paragraphes.join(' '));
+    annoncer(O.lettreEnTexte(config.lettre.paragraphes));
 
     var aReveler = [el.lettreTitre]
       .concat([].slice.call(el.lettreCorps.children))
@@ -1254,6 +1294,7 @@
     if (estInteractif(cible)) return;
     if (etat === 'lettre' || etat === 'ouverture' || etat === 'chargement' || etat === 'livre') return;
     E.petitEclat(x, y, 0.8);
+    if (etat !== 'accueil') E.motDoux(x, y);
     if (toucherEnAttente) toucherEnAttente(true);
   }
 
@@ -1286,6 +1327,12 @@
       if (etat !== 'lettre') E.trainee(e.clientX, e.clientY);
     });
   }
+
+  // Le fil rose, en haut de l'écran : où l'on en est dans la lettre.
+  el.lettre.addEventListener('scroll', function () {
+    var max = el.lettre.scrollHeight - el.lettre.clientHeight;
+    $('lettre-fil').style.transform = 'scaleX(' + (max > 0 ? Math.min(1, el.lettre.scrollTop / max) : 0).toFixed(4) + ')';
+  }, { passive: true });
 
   document.addEventListener('keydown', function (e) {
     var touche = e.key || '';
@@ -1370,6 +1417,7 @@
       polices = Promise.all([
         document.fonts.load('400 1em "Great Vibes"'),
         document.fonts.load('italic 500 1em "Cormorant Garamond"'),
+        document.fonts.load('italic 600 1em "Cormorant Garamond"'),
         document.fonts.load('600 1em "Cormorant Garamond"')
       ]).catch(function () {});
     }
@@ -1438,6 +1486,7 @@
   });
 
   attendrePolices().then(function () {
+    E.preparerMots(O.motsDoux(config), config.prenom);
     lancerAccueil();
     setTimeout(prechargerFilm, 1500);
   });

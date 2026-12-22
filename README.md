@@ -35,11 +35,15 @@ gratuitement en une minute.
 3. **« JE T’AIME ❤️ »** apparaît lettre par lettre, puis scintille.
 4. **« Je t’aime, Prénom ❤️ »** : le prénom s’écrit à la main, tracé par une
    plume lumineuse qui sème des paillettes.
-5. **Les petits messages** apparaissent un à un, mot par mot. Ils passent
+5. **Le cœur de mots** : des dizaines de mots doux (« Je t’aime », « Ma
+   lumière »…) accourent de partout et dessinent un grand cœur autour de son
+   nom ; il bat, puis éclate. Les mêmes mots flottent dans le ciel et
+   jaillissent sous le doigt.
+6. **Les petits messages** apparaissent un à un, mot par mot. Ils passent
    tout seuls : un fil de lumière se remplit sous chacun, puis ses mots
    s’envolent un à un dans des étincelles. Le dernier, *« Je t’aime ❤️ »*,
    est mis en valeur.
-6. **Le film des photos** (s’il y a des photos) : un titre, puis chaque
+7. **Le film des photos** (s’il y a des photos) : un titre, puis chaque
    photo naît dans un médaillon en forme de cœur, son visage au creux du
    cœur ; le cœur bat, des petits cœurs jaillissent, puis il s’ouvre jusqu’à
    remplir l’écran pendant que la caméra recule. La photo vit ensuite (lent
@@ -48,7 +52,7 @@ gratuitement en une minute.
    fin, la dernière photo se referme en cœur, bat une dernière fois et
    éclate : une plume de lumière trace alors un grand cœur dont les photos
    deviennent les perles, et son prénom s’écrit au milieu.
-7. **« Découvrir mon message 💌 »** fait arriver un livre relié, son prénom
+8. **« Découvrir mon message 💌 »** fait arriver un livre relié, son prénom
    en lettres d’or. On le touche : la couverture s’ouvre et **une voix lit la
    lettre**, la boîte à musique continue doucement derrière. Les mots
    apparaissent au rythme de la voix, et chaque page lue s’envole pour
@@ -56,7 +60,7 @@ gratuitement en une minute.
    la main, un cœur se dessine, puis une pluie de cœurs tombe.
    *« Revoir ses photos »* rouvre les photos en grand, *« Revivre ce
    moment »* relance l’histoire.
-8. **Sans la voix** (voir [La voix qui lit la lettre](#la-voix-qui-lit-la-lettre)),
+9. **Sans la voix** (voir [La voix qui lit la lettre](#la-voix-qui-lit-la-lettre)),
    c’est une enveloppe scellée d’un cachet en cœur : le sceau saute, la
    lettre se déplie et se révèle au rythme de la lecture ; les photos
    s’affichent alors en polaroïds sous la lettre.
@@ -105,12 +109,13 @@ entre les guillemets, enregistre, recharge la page.
 | `grandMessage` | Le message après l’explosion (« JE T’AIME ❤️ ») |
 | `avantPrenom` | Les mots avant le prénom (« Je t’aime, ») |
 | `messages` | Les petits messages, dans l’ordre — autant que tu veux |
+| `motsDoux` | Les mots qui flottent et dessinent le cœur (`{prenom}` = son prénom) |
 | `boutonLettre` | Le texte du bouton (« Découvrir mon message 💌 ») |
-| `lettre` | La déclaration finale : texte sur l’enveloppe, paragraphes, formule, signature |
+| `lettre` | La déclaration finale : texte sur l’enveloppe, parties (`titre` et `texte`) ou simples paragraphes, formule, signature |
 | `photos` | Le titre du film et de la galerie, la liste des photos avec leurs légendes et leur cadrage |
 | `couleur` | Le thème : un nom ou n’importe quelle couleur `#rrggbb` |
 | `musique` | Boîte à musique intégrée, ta chanson, ou aucun son |
-| `options` | Défilement automatique, vibration, liens de l’atelier, film des photos |
+| `options` | Défilement automatique, vibration, cœur de mots, liens de l’atelier, film des photos |
 
 Si `config.js` contient une faute de frappe (guillemet ou virgule oubliés),
 la page l’indique en bas de l’écran au lieu de rester muette.
