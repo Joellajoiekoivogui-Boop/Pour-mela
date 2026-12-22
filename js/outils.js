@@ -154,6 +154,7 @@
       'Et aujourd’hui, j’avais simplement envie de te le dire…',
       'Je t’aime ❤️'
     ],
+    motsDoux: ['Je t’aime', '{prenom}', 'Mon cœur', 'Ma lumière', 'Ma joie', 'Pour toujours', 'Rien que toi', 'Je pense à toi', 'Toi'],
     boutonLettre: 'Découvrir mon message 💌',
     lettre: {
       surEnveloppe: 'Pour toi',
@@ -172,7 +173,7 @@
     photos: { titre: 'Quelques instants précieux', liste: [] },
     couleur: 'rose',
     musique: { activee: true, fichier: '', volume: 0.7, debut: 0 },
-    options: { avancementAuto: true, vibration: true, personnalisationParLien: true, diaporama: true }
+    options: { avancementAuto: true, vibration: true, personnalisationParLien: true, coeurDeMots: true, diaporama: true }
   };
 
   var LIMITE_TEXTE = 2000;
@@ -192,6 +193,35 @@
     return v.map(function (x) { return texte(x, ''); })
       .filter(function (x) { return x.length > 0; })
       .slice(0, 60);
+  }
+
+  // Une partie de la lettre { titre, texte } devient « # titre ⏎ texte » : la
+  // même écriture que dans l'atelier, où la lettre est un seul grand texte.
+  function assemblerPartie(p) {
+    if (!estObjet(p)) return p;
+    var titre = texte(p.titre, '').replace(/\s+/g, ' '), corps = texte(p.texte, '');
+    return titre ? '# ' + titre + (corps ? '\n' + corps : '') : corps;
+  }
+
+  // L'inverse : { titre, texte } ; titre vide pour un simple paragraphe.
+  function lirePartie(p) {
+    var m = /^#[ \t]+([^\r\n]+)(?:\r?\n([\s\S]*))?$/.exec(p);
+    return m ? { titre: m[1].trim(), texte: (m[2] || '').trim() } : { titre: '', texte: p };
+  }
+
+  // La lettre d'un seul tenant, pour les lecteurs d'écran.
+  function lettreEnTexte(paragraphes) {
+    return paragraphes.map(function (p) {
+      var partie = lirePartie(p);
+      return (partie.titre ? partie.titre + '. ' : '') + partie.texte;
+    }).join(' ');
+  }
+
+  // Les mots doux, son prénom mis à sa place.
+  function motsDoux(config) {
+    return config.motsDoux.map(function (m) {
+      return m.split('{prenom}').join(config.prenom).replace(/\s+/g, ' ').trim();
+    }).filter(Boolean);
   }
 
   // Adresse d'image ou de son : chemin relatif, http(s), data:image|audio.
@@ -279,6 +309,7 @@
     c.avantPrenom = texte(brut.avantPrenom, c.avantPrenom);
     c.boutonLettre = texte(brut.boutonLettre, c.boutonLettre) || DEFAUTS.boutonLettre;
     c.messages = listeTextes(brut.messages, c.messages, /\r?\n/);
+    c.motsDoux = listeTextes(brut.motsDoux, c.motsDoux, /\r?\n/).slice(0, 24);
     if (typeof brut.couleur === 'string' && brut.couleur.trim()) c.couleur = brut.couleur.trim();
 
     if (estObjet(brut.accueil)) {
@@ -291,6 +322,7 @@
     if (estObjet(l)) {
       c.lettre.surEnveloppe = texte(l.surEnveloppe, c.lettre.surEnveloppe);
       c.lettre.titre = texte(l.titre, c.lettre.titre);
+      if (Array.isArray(l.paragraphes)) l = Object.assign({}, l, { paragraphes: l.paragraphes.map(assemblerPartie) });
       c.lettre.paragraphes = listeTextes(l.paragraphes, c.lettre.paragraphes, /\r?\n\s*\r?\n/);
       c.lettre.formule = texte(l.formule, c.lettre.formule);
       c.lettre.signature = texte(l.signature, c.lettre.signature);
@@ -378,6 +410,9 @@
     resoudreTheme: resoudreTheme,
     appliquerTheme: appliquerTheme,
     normaliser: normaliser,
+    lirePartie: lirePartie,
+    lettreEnTexte: lettreEnTexte,
+    motsDoux: motsDoux,
     chargerConfig: chargerConfig,
     encoderLien: encoderLien,
     depuisBase64Url: depuisBase64Url,

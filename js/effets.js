@@ -169,6 +169,44 @@
   }
 
   /* ------------------------------------------------------------------ */
+  /* Mots doux                                                           */
+  /* ------------------------------------------------------------------ */
+
+  var SERIF = "'Cormorant Garamond', Georgia, serif";
+  var SCRIPT = "'Great Vibes', 'Snell Roundhand', cursive";
+
+  function policeMot(script, px) { return (script ? '400 ' : 'italic 600 ') + px + 'px ' + (script ? SCRIPT : SERIF); }
+
+  // Un mot dessiné une fois pour toutes, à la taille `corps` (px à l'écran).
+  // Comme les autres images : `ratio` = largeur totale / corps, pour poser().
+  function spriteMot(texte, script, corps, couleur, halo) {
+    var cle = [texte, script ? 1 : 0, corps, couleur, halo, dpr].join('|');
+    if (mots.images[cle]) return mots.images[cle];
+    var px = Math.max(8, Math.round(corps * dpr));
+    var c = toile(1, 1), ctx = c.getContext('2d');
+    ctx.font = policeMot(script, px);
+    var l = ctx.measureText(texte).width, marge = Math.ceil(px * 0.7);
+    c.width = Math.ceil(l) + 2 * marge;
+    c.height = Math.ceil(px * 1.5) + 2 * marge;
+    ctx.font = policeMot(script, px);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = couleur;
+    if (halo) {
+      ctx.shadowColor = rgba(theme.principale, 0.95);
+      ctx.shadowBlur = px * halo;
+      ctx.fillText(texte, c.width / 2, c.height / 2);
+      ctx.shadowBlur = 0;
+      ctx.shadowColor = 'rgba(0,0,0,0)';
+    }
+    ctx.fillText(texte, c.width / 2, c.height / 2);
+    c.ratio = c.width / px;
+    c.largeur = l / px * corps;       // largeur du mot seul, à l'écran
+    mots.images[cle] = c;
+    return c;
+  }
+
+  /* ------------------------------------------------------------------ */
   /* État                                                                */
   /* ------------------------------------------------------------------ */
 
@@ -178,6 +216,7 @@
   var leger = false, reduit = false, pret = false;
   var etoiles = [], bokehs = [], poussieres = [], flottants = [], petales = [], filantes = [];
   var particules = [], ondes = [];
+  var mots = { liste: [], nom: '', images: {}, ciel: [], coeur: null, voile: 1 };
   var prochaineFilante = 4;
   var pluieRestante = 0, pluieDebit = 0, pluieCumul = 0;
   var plume = { active: false, x: 0, y: 0, cumul: 0 };
@@ -289,6 +328,55 @@
     for (i = 0; i < n; i++) petales.push(creerPetale(false));
   }
 
+  // Les mots doux du ciel montent tous à la même allure, à intervalles
+  // réguliers : ils ne se chevauchent jamais, et restent entiers à l'écran.
+  var MOTS_VITESSE = 13;
+
+  function peuplerMots() {
+    mots.images = {};
+    mots.ciel = [];
+    if (!mots.liste.length) return;
+    var n = Math.round(borne(H / (leger ? 120 : 78), 5, 13)) * (L > 900 ? 2 : 1);
+    for (var i = 0; i < n; i++) mots.ciel.push(renouvelerMot({ rang: i, y: (H + 100) * (i + 0.5) / n - 50 }));
+  }
+
+  function renouvelerMot(m) {
+    var texte, essais = 0;
+    do { texte = choisir(mots.liste); } while (++essais < 8 && mots.ciel.some(function (o) { return o !== m && o.texte === texte; }));
+    var nom = texte === mots.nom;
+    var corps = Math.round(nom ? hasard(24, 31) : hasard(17, 25)) * (L > 900 ? 1.25 : 1);
+    m.texte = texte;
+    m.corps = corps;
+    m.img = spriteMot(texte, nom || Math.random() < 0.35, corps, choisir([theme.claire, theme.texte, theme.eclat]), 0.3);
+    // Une fois à gauche, une fois à droite.
+    var demi = m.img.largeur / 2 + 16, milieu = L / 2;
+    m.x = m.rang % 2 ? hasard(Math.min(milieu, L - demi), L - demi) : hasard(demi, Math.max(milieu, demi));
+    m.x = borne(m.x, Math.min(demi, milieu), Math.max(L - demi, milieu));
+    m.alpha = hasard(0.34, 0.6);
+    m.phase = hasard(0, PI2);
+    return m;
+  }
+
+  function adoucir(v, a, b) { var t = borne((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
+
+  // Le milieu de l'écran appartient à l'histoire : les mots s'y effacent.
+  // Pendant la lettre, sur un téléphone, ils passeraient sous le texte : ils s'effacent.
+  function dessinerMots(ctx, dt, ox, oy) {
+    var cache = L <= 900 && doc.documentElement.classList.contains('lecture');
+    mots.voile = borne(mots.voile + (cache ? -dt : dt), 0, 1);
+    if (!mots.voile) return;
+    for (var i = 0; i < mots.ciel.length; i++) {
+      var m = mots.ciel[i];
+      if (!reduit) m.y -= MOTS_VITESSE * dt;
+      if (m.y < -50) { m.y += H + 100; renouvelerMot(m); }
+      var place = adoucir(Math.abs(m.y / H - 0.49), 0.23, 0.35);
+      if (L > 900) place = Math.max(place, adoucir(Math.abs(m.x / L - 0.5) - m.img.largeur / 2 / L, 0.22, 0.3));
+      var a = m.alpha * mots.voile * place * (0.75 + 0.25 * Math.sin(temps * 0.8 + m.phase));
+      if (a < 0.01) continue;
+      poser(ctx, m.img, m.x + Math.sin(temps * 0.35 + m.phase) * 5 + ox * 0.5, m.y + oy * 0.5, m.corps, 0, a);
+    }
+  }
+
   // Dessine un sprite centré en (x, y) ; `taille` = largeur de la forme.
   function poser(ctx, img, x, y, taille, rot, alpha, sx, sy) {
     var s = taille * img.ratio / img.width * dpr;
@@ -380,6 +468,8 @@
     }
 
     ctx.globalCompositeOperation = 'source-over';
+
+    dessinerMots(ctx, dt, ox, oy);
 
     // Pétales qui tombent en tournoyant.
     for (i = 0; i < petales.length; i++) {
@@ -512,6 +602,154 @@
     eveiller();
   }
 
+  // Un mot doux qui s'élève (toucher).
+  function motDoux(x, y) {
+    if (!pret || !mots.liste.length) return;
+    var texte = choisir(mots.liste);
+    var img = spriteMot(texte, true, texte === mots.nom ? 30 : 34, theme.texte, 0.35);
+    var demi = img.largeur / 2 + 10;
+    particule(0, borne(x, Math.min(demi, L / 2), Math.max(L - demi, L / 2)), y - 26, {
+      vy: -90, frein: 0.45, taille: texte === mots.nom ? 30 : 34, vie: 2.1,
+      rot: hasard(-0.09, 0.09), amp: 5, freq: 0.4, img: img
+    });
+    eveiller();
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Le cœur de mots : les mots doux accourent de partout et dessinent    */
+  /* un grand cœur, son prénom écrit au milieu.                           */
+  /* ------------------------------------------------------------------ */
+
+  // Pour chaque ligne du cœur (hauteur `h` autour de `y`, en px), les
+  // intervalles libres [gauche, droite], par rapport au centre.
+  function lignesDuCoeur(largeur) {
+    var t = 300, c = toile(t, t), ctx = c.getContext('2d', { willReadFrequently: true }), k = largeur / t;
+    tracerCoeur(ctx, t / 2, t / 2, t);
+    ctx.fill();
+    var pixels = ctx.getImageData(0, 0, t, t).data;
+    return function (y, h) {
+      var haut = Math.round((y - h / 2) / k + t / 2), bas = Math.round((y + h / 2) / k + t / 2), res = [], debut = -1;
+      for (var x = 0; x <= t; x++) {
+        var dedans = x < t && haut >= 0 && bas < t &&
+          pixels[(haut * t + x) * 4 + 3] > 127 && pixels[(bas * t + x) * 4 + 3] > 127;
+        if (dedans && debut < 0) debut = x;
+        if (!dedans && debut >= 0) { res.push([(debut - t / 2) * k, (x - t / 2) * k]); debut = -1; }
+      }
+      return res;
+    };
+  }
+
+  // Remplit une ligne de mots, au plus juste : le meilleur de 40 tirages.
+  function composerLigne(choix, place, corps, mesure) {
+    var meilleur = null, espace = corps * 0.55;
+    for (var essai = 0; essai < 40; essai++) {
+      var ligne = [], pris = 0, avant = '';
+      for (;;) {
+        var possibles = choix.filter(function (m) { return m !== avant && pris + (ligne.length ? espace : 0) + mesure(m) <= place; });
+        if (!possibles.length) break;
+        avant = choisir(possibles);
+        pris += (ligne.length ? espace : 0) + mesure(avant);
+        ligne.push(avant);
+      }
+      if (ligne.length && (!meilleur || pris > meilleur.pris)) meilleur = { mots: ligne, pris: pris };
+    }
+    return meilleur;
+  }
+
+  function formerCoeur() {
+    if (!pret || !mots.liste.length || !mots.nom) return false;
+    var largeur = Math.min(L * 0.87, H * 0.62, 580), lignes = lignesDuCoeur(largeur);
+    var mesureCtx = toile(1, 1).getContext('2d');
+    function mesurer(texte, script, corps) {
+      mesureCtx.font = policeMot(script, 100);
+      return mesureCtx.measureText(texte).width * corps / 100;
+    }
+    var yNom = -largeur * 0.115;
+    var corpsNom = Math.min(largeur * 0.2, largeur * 0.2 * largeur * 0.8 / mesurer(mots.nom, true, largeur * 0.2));
+    var corps = borne(largeur / 25, 11, 21), pas = corps * 1.18, bande = corpsNom * 0.98;
+    var choix = mots.liste.filter(function (m) { return m !== mots.nom; });
+    choix = choix.length ? choix : mots.liste;
+    var teintes = [theme.claire, theme.texte, theme.claire, theme.eclat];
+    var places = [];
+
+    function ligne(y) {
+      lignes(y, corps * 0.8).forEach(function (iv) {
+        var place = iv[1] - iv[0] - corps * 0.3;
+        var l = composerLigne(choix, place, corps, function (m) { return mesurer(m, false, corps); });
+        if (!l) {
+          // Trop étroit pour un mot (la pointe) : un petit cœur.
+          if (place > corps * 0.5) places.push({ img: sprites.coeurs[0], taille: Math.min(place, corps * 0.95), x: (iv[0] + iv[1]) / 2, y: y });
+          return;
+        }
+        var libre = l.mots.length > 1 ? (place - l.pris) / (l.mots.length - 1) : 0;
+        var x = l.mots.length > 1 ? iv[0] + corps * 0.15 : (iv[0] + iv[1] - l.pris) / 2;
+        l.mots.forEach(function (m) {
+          var w = mesurer(m, false, corps);
+          places.push({ img: spriteMot(m, false, corps, choisir(teintes), 0.16), taille: corps, x: x + w / 2, y: y });
+          x += w + corps * 0.55 + libre;
+        });
+      });
+    }
+    for (var y = yNom - bande / 2 - pas * 0.5; y > -largeur * 0.46; y -= pas) ligne(y);
+    for (y = yNom + bande / 2 + pas * 0.6; y < largeur * 0.46; y += pas) ligne(y);
+
+    places.forEach(function (p) {
+      var angle = hasard(0, PI2), loin = Math.max(L, H) * hasard(0.55, 0.85);
+      p.x0 = Math.cos(angle) * loin;
+      p.y0 = Math.sin(angle) * loin;
+      p.retard = hasard(0, 1.5);
+      p.phase = hasard(0, PI2);
+    });
+    mots.coeur = {
+      places: places, largeur: largeur, debut: global.performance.now(), fin: 0,
+      nom: { img: spriteMot(mots.nom, true, corpsNom, '#ffffff', 0.45), taille: corpsNom, y: yNom }
+    };
+    eveiller();
+    return true;
+  }
+
+  // Le cœur de mots éclate : chaque mot s'envole.
+  function eclaterCoeur() {
+    if (!mots.coeur || mots.coeur.fin) return;
+    mots.coeur.fin = global.performance.now();
+    explosion(L / 2, H * 0.48, { force: 0.6, confettis: false });
+  }
+
+  function dessinerCoeurDeMots(ctx) {
+    var c = mots.coeur, maintenant = global.performance.now();
+    var t = (maintenant - c.debut) / 1000, f = c.fin ? (maintenant - c.fin) / 1000 : 0;
+    if (f > 1.3) { mots.coeur = null; return; }
+    var cx = L / 2, cy = H * 0.48, forme = adoucir(t, 1.6, 3.2), reste = c.fin ? 1 - adoucir(f, 0, 1) : 1;
+    // Deux battements rapprochés, comme un vrai cœur.
+    var b = (t % 1.5) / 1.5, bat = reduit ? 1 : 1 + forme * 0.035 * (Math.exp(-Math.pow((b - 0.12) / 0.06, 2)) + 0.6 * Math.exp(-Math.pow((b - 0.32) / 0.07, 2)));
+
+    ctx.globalCompositeOperation = 'lighter';
+    poser(ctx, sprites.bokeh[0], cx, cy, c.largeur * 1.5 * bat, 0, 0.34 * forme * reste);
+    // Le contour, comme celui du cœur de l'accueil.
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.globalAlpha = 0.5 * forme * reste;
+    ctx.strokeStyle = theme.claire;
+    ctx.lineWidth = 1.6;
+    tracerCoeur(ctx, cx, cy, c.largeur * 1.1 * bat * (1 + f * 0.8));
+    ctx.stroke();
+    ctx.globalCompositeOperation = 'source-over';
+    for (var i = 0; i < c.places.length; i++) {
+      var p = c.places[i];
+      var u = reduit ? 1 : borne((t - p.retard) / 1.7, 0, 1), e = 1 - Math.pow(1 - u, 3.2);
+      var a = reduit ? borne((t - p.retard) / 0.8, 0, 1) : borne(u * 3, 0, 1);
+      if (a <= 0) continue;
+      var x = p.x0 * (1 - e) + p.x * e, y = p.y0 * (1 - e) + p.y * e;
+      if (reduit) { x = p.x; y = p.y; }
+      // Un scintillement parcourt les mots une fois le cœur formé.
+      var brille = 0.8 + 0.2 * Math.sin(t * 2.4 + p.x * 0.02 + p.y * 0.03);
+      var vole = c.fin && !reduit ? f * f * 2.2 + f * 0.8 : 0;
+      poser(ctx, p.img, cx + x * (bat + vole), cy + y * (bat + vole), p.taille * (1 + (1 - e) * 0.9) * bat,
+        Math.sin(p.phase) * ((1 - e) * 0.9 + vole * 0.5), a * brille * reste);
+    }
+    var an = adoucir(t, 1.9, 3);
+    if (an > 0) poser(ctx, c.nom.img, cx, cy + c.nom.y * bat, c.nom.taille * (0.86 + 0.14 * an) * bat * (1 + f * 0.5), 0, an * reste);
+  }
+
   // Étincelles seules (boutons).
   function etincelles(x, y, n) {
     if (!pret) return;
@@ -588,7 +826,7 @@
 
   function dessinerMagie(dt) {
     var ctx = magieCtx, i, p;
-    var actif = particules.length || ondes.length || pluieRestante > 0 || plume.active;
+    var actif = particules.length || ondes.length || pluieRestante > 0 || plume.active || mots.coeur;
     if (!actif) {
       if (magieSale) {
         ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -602,6 +840,8 @@
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
     ctx.clearRect(0, 0, magie.width, magie.height);
+
+    if (mots.coeur) dessinerCoeurDeMots(ctx);
 
     if (pluieRestante > 0) {
       pluieRestante -= dt;
@@ -721,6 +961,7 @@
     minuterieTaille = setTimeout(function () {
       if (Math.abs((global.innerWidth || 0) - L) < 2 && Math.abs((global.innerHeight || 0) - H) < 2) return;
       dimensionner();
+      peuplerMots();
       if (!enCours) dessinerCiel(0);
     }, 120);
   }
@@ -736,6 +977,7 @@
     flottants = garder(flottants);
     petales = garder(petales);
     dimensionner();
+    peuplerMots();
     if (surLeger) surLeger();
   }
 
@@ -807,6 +1049,15 @@
     ondes.length = 0;
     pluieRestante = 0;
     plume.active = false;
+    mots.coeur = null;
+  }
+
+  // À appeler quand les polices sont prêtes : les mots ne sont dessinés qu'une fois.
+  function preparerMots(liste, nom) {
+    if (!pret) return;
+    mots.liste = liste;
+    mots.nom = nom;
+    peuplerMots();
   }
 
   function viser(x, y) {
@@ -818,6 +1069,10 @@
     initialiser: initialiser,
     explosion: explosion,
     petitEclat: petitEclat,
+    preparerMots: preparerMots,
+    motDoux: motDoux,
+    formerCoeur: formerCoeur,
+    eclaterCoeur: eclaterCoeur,
     etincelles: etincelles,
     pluieDeCoeurs: pluieDeCoeurs,
     poussiere: poussiere,

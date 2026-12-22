@@ -172,3 +172,31 @@ test('vidéos : une adresse ou plusieurs formats, image = aperçu', () => {
   ]);
   assert.equal(O.choisirVideo(['a.webm', 'a.mp4']), 'a.webm');   // sans navigateur : la première
 });
+
+test('lettre en parties : { titre, texte } dans config.js, « # titre » dans l’atelier', () => {
+  const c = O.normaliser({ lettre: { paragraphes: [{ titre: 'Ton nom', texte: 'Si doux.' }, 'Sans titre.', { texte: 'Texte seul' }, { titre: '' }] } }, O.DEFAUTS);
+  assert.deepEqual(c.lettre.paragraphes, ['# Ton nom\nSi doux.', 'Sans titre.', 'Texte seul']);
+  assert.deepEqual(c.lettre.paragraphes.map(O.lirePartie), [
+    { titre: 'Ton nom', texte: 'Si doux.' }, { titre: '', texte: 'Sans titre.' }, { titre: '', texte: 'Texte seul' },
+  ]);
+  assert.equal(O.lettreEnTexte(c.lettre.paragraphes), 'Ton nom. Si doux. Sans titre. Texte seul');
+  // Aller-retour par la zone de texte de l'atelier
+  const d = O.normaliser({ lettre: { paragraphes: c.lettre.paragraphes.join('\n\n') } }, O.DEFAUTS);
+  assert.deepEqual(d.lettre.paragraphes, c.lettre.paragraphes);
+});
+
+test('mots doux : son prénom prend la place de {prenom}', () => {
+  const c = O.normaliser({ prenom: 'Aïcha', motsDoux: ['Je t’aime {prenom}', '{prenom}', ' '] }, O.DEFAUTS);
+  assert.deepEqual(O.motsDoux(c), ['Je t’aime Aïcha', 'Aïcha']);
+  assert.ok(O.motsDoux(O.normaliser({}, O.DEFAUTS)).length > 3);
+});
+
+test('config.js : quinze parties, au moins deux fois l’ancienne lettre (308 mots)', () => {
+  window.DECLARATION = undefined;
+  require('../config.js');
+  const c = O.normaliser(window.DECLARATION, O.DEFAUTS);
+  const parties = c.lettre.paragraphes.map(O.lirePartie);
+  assert.equal(parties.length, 15);
+  assert.ok(parties.every((p) => p.titre && p.texte));
+  assert.ok(parties.map((p) => p.texte).join(' ').split(/\s+/).length >= 616);
+});
