@@ -965,7 +965,12 @@
   function construirePhotos() {
     photos = config.photos.liste.slice();
     vider(el.polaroids);
-    el.souvenirs.hidden = !photos.length;
+    [].slice.call(el.lettreCorps.querySelectorAll('.polaroid')).forEach(function (n) { el.lettreCorps.removeChild(n); });
+    // Une lettre en assez de parties : les photos se glissent entre elles.
+    // Sinon, elles forment une galerie sous la lettre.
+    var parties = [].slice.call(el.lettreCorps.querySelectorAll('.papier-partie'));
+    var glissees = photos.length > 0 && parties.length > photos.length;
+    el.souvenirs.hidden = !photos.length || glissees;
     if (!photos.length) return;
     el.souvenirsTitre.textContent = config.photos.titre;
     el.souvenirsTitre.hidden = !config.photos.titre;
@@ -1020,7 +1025,14 @@
       cadre.appendChild(legende);
       bouton.appendChild(cadre);
       bouton.addEventListener('click', function () { ouvrirVisionneuse(i); });
-      el.polaroids.appendChild(bouton);
+      if (glissees) {
+        // Réparties régulièrement, sans jamais finir la lettre.
+        var apres = parties[Math.round((i + 1) * parties.length / (photos.length + 1)) - 1];
+        bouton.className += ' polaroid-glisse' + (i % 2 ? ' a-droite' : '');
+        apres.parentNode.insertBefore(bouton, apres.nextSibling);
+      } else {
+        el.polaroids.appendChild(bouton);
+      }
     });
   }
 
@@ -1038,7 +1050,7 @@
     var aReveler = [el.lettreTitre]
       .concat([].slice.call(el.lettreCorps.children))
       .concat([el.lettreFormule, el.lettreSignature, el.coeurDessine])
-      .concat(photos.length ? [el.souvenirsTitre] : [])
+      .concat(photos.length && !el.souvenirs.hidden ? [el.souvenirsTitre] : [])
       .concat([].slice.call(el.polaroids.children))
       .concat([el.lettreFin])
       .filter(function (n) { return !n.hidden; });

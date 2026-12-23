@@ -63,7 +63,7 @@ gratuitement en une minute.
 9. **Sans la voix** (voir [La voix qui lit la lettre](#la-voix-qui-lit-la-lettre)),
    c’est une enveloppe scellée d’un cachet en cœur : le sceau saute, la
    lettre se déplie et se révèle au rythme de la lecture ; les photos
-   s’affichent alors en polaroïds sous la lettre.
+   se glissent alors en polaroïds entre les parties de la lettre.
 
 Sous la lettre, **« Télécharger ma lettre »** enregistre la lettre en image
 (titre, paragraphes, signature et cœur, sur une feuille aux couleurs du
@@ -148,14 +148,16 @@ photos: {
 },
 ```
 
-- Le **titre** ouvre le film des photos et coiffe la galerie sous la lettre.
+- Le **titre** ouvre le film des photos et coiffe la galerie sous la lettre
+  (quand la lettre a moins de parties que de photos ; sinon, les photos se
+  glissent entre ses parties, sans titre).
 - **`cadrage`** (facultatif) : le point de la photo à garder au centre, en
   général le visage. `"44% 16%"` = un peu à gauche du milieu, tout en haut.
   Il guide le médaillon en cœur, le zoom lent, les perles du grand cœur et
   les polaroïds. Sans cadrage, le haut du centre est utilisé.
 - Jusqu’à 10 photos passent dans le film (5 est idéal : environ 45 s avec la
   musique) ; un toucher passe à la suivante. `options.diaporama: false`
-  garde seulement la galerie sous la lettre.
+  garde seulement les polaroïds de la lettre.
 - Sur un écran large (ordinateur, téléphone à l’horizontale), la photo est
   présentée dans un cadre lumineux au lieu d’être trop recadrée.
 - **Vidéos** : une ligne `{ video: "medias/clip.mp4", image: "medias/clip.jpg", legende: "…" }`
