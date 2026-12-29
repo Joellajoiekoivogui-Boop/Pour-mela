@@ -13,6 +13,10 @@
 > **Et aussi : [🌌 Joël · 10.10](joel/)**, un site anniversaire cinématique
 > pour Joël Koivogui (10 octobre), en Next.js, Three.js et Motion. Il vit dans
 > le dossier `joel/` ; voir [`joel/README.md`](joel/README.md).
+>
+> **Et aussi : [Catalogue de liqueurs](liqueurs/)**, un catalogue administrable
+> (Next.js, Supabase). Il vit dans le dossier `liqueurs/` ; voir
+> [`liqueurs/README.md`](liqueurs/README.md).
 
 La déclaration d’amour de **Joël la joie** pour **Mariame Nourou Barry** 💌
 
