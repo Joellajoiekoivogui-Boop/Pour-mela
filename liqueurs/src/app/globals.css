@@ -1,0 +1,108 @@
+@import "tailwindcss";
+
+@theme {
+  --color-noir: #0b0a09;
+  --color-fusain: #171513;
+  --color-ardoise: #2a2723;
+  --color-or: #c9a463;
+  --color-or-sombre: #7a5a22;
+  --color-ivoire: #f4efe6;
+  --color-ivoire-ombre: #e6dfd1;
+  --color-cendre: #aaa195;
+  --color-encre-douce: #5c554b;
+  --font-titre: "Marcellus", Georgia, serif;
+  --font-sans: "Hanken Grotesk Variable", system-ui, sans-serif;
+}
+
+@layer base {
+  html { background: var(--color-noir); color: var(--color-ivoire); scroll-behavior: smooth; }
+  body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+  h1, h2, h3 { font-family: var(--font-titre); font-weight: 400; text-wrap: balance; }
+  p { text-wrap: pretty; }
+  button:not(:disabled), select, summary, label:has(input[type="checkbox"]) { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--color-or); outline-offset: 3px; }
+  .bg-ivoire :focus-visible { outline-color: var(--color-or-sombre); }
+  ::selection { background: var(--color-or); color: var(--color-noir); }
+}
+
+@utility cadre {
+  width: 100%;
+  max-width: 82rem;
+  margin-inline: auto;
+  padding-inline: clamp(1.25rem, 4vw, 3rem);
+}
+
+@utility bouton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  min-height: 3rem;
+  padding: 0.75rem 1.75rem;
+  font-weight: 550;
+  transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+  &:disabled { opacity: 0.55; cursor: progress; }
+}
+@utility bouton-or {
+  background: var(--color-or);
+  color: var(--color-noir);
+  &:hover:not(:disabled) { background: #dcbb80; }
+}
+@utility bouton-contour {
+  border: 1px solid color-mix(in srgb, currentColor 40%, transparent);
+  &:hover:not(:disabled) { border-color: currentColor; }
+}
+@utility bouton-noir {
+  background: var(--color-noir);
+  color: var(--color-ivoire);
+  &:hover:not(:disabled) { background: var(--color-ardoise); }
+}
+
+@utility lien {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+  text-decoration-color: var(--color-or);
+  transition: text-decoration-thickness 0.2s;
+  &:hover { text-decoration-thickness: 2px; }
+}
+
+@utility champ {
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.625rem 0.875rem;
+  /* 16px au minimum : iOS zoome sur les champs plus petits. */
+  font-size: 1rem;
+  background: transparent;
+  border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+  &:hover { border-color: currentColor; }
+  &[aria-invalid="true"] { border-color: #c2473a; }
+  &::placeholder { color: currentColor; opacity: 0.6; }
+}
+
+/* ─── Vérification d'âge ─────────────────────────────────────────────────
+   Le contenu est masqué PAR DÉFAUT dès que la porte est dans la page, et
+   n'apparaît que si <html data-majeur> a été posé (voir lib/age.ts). */
+html:not([data-majeur]):has(.porte-age) { overflow: hidden; }
+html:not([data-majeur]) body:has(.porte-age) .masque-mineurs { visibility: hidden; }
+html[data-majeur] .porte-age { display: none; }
+
+/* ─── Mouvements ───────────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: no-preference) {
+  .entree { animation: entree 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  @keyframes entree { from { opacity: 0; translate: 0 1rem; } }
+
+  /* Apparition au défilement, sans JavaScript ; ignorée si non prise en charge. */
+  @supports (animation-timeline: view()) {
+    .devoile { animation: entree linear both; animation-timeline: view(); animation-range: entry 0% entry 45%; }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+
+/* Volets des catégories : celui que l'on vise s'élargit. */
+@media (min-width: 64rem) {
+  .volets > * { flex: 1 1 0; transition: flex-grow 0.6s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .volets > :is(:hover, :focus-within) { flex-grow: 1.55; }
+}
